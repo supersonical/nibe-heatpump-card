@@ -4,17 +4,19 @@
 
 A futuristic, animated Lovelace card for NIBE heat pumps (S-series / myUplink / Modbus).
 
-<p align="center"><img src="docs/screenshot.png" alt="NIBE Heat Pump Card showing compressor gauge, power, COP, price boost, hydronic loop, hot water and ventilation" width="420"></p>
+<p align="center"><img src="docs/screenshot.png" alt="NIBE Heat Pump Card showing compressor status and requested frequency, total power and addition, COP, price boost, hydronic loop, hot water with mode selector, and ventilation" width="420"></p>
 
 > [!NOTE]
 > This card has only been tested with a **NIBE S735** (connected through the NIBE Modbus integration).
 > Other NIBE models will probably work if they expose similar sensors, but entity names and values may differ.
 > Reports from other models are welcome in [issues](https://github.com/supersonical/nibe-heatpump-card/issues).
 
-- Compressor frequency ring gauge (spins faster with Hz)
-- Power used, COP (with efficiency bar) and average house temperature
+- Compressor ring gauge: current frequency, a marker for the requested frequency, and the compressor status as text (Running, Defrosting, Blocked, ...)
+- Power used, which splits into **Total** and **Addition** while the additional heat is running
+- COP (with efficiency bar) and average house temperature
 - Animated hydronic loop: supply (BT2) / return (BT3) pipes coloured by temperature, flow (BF1) speed drives the animation
 - Hot water tank (BT7 top / BT6 charging) with temperature-gradient fill, bubbles while charging hot water
+- **Hot water mode selector**: change the mode (Small, Medium, Large, Smart control) straight from the card
 - Ventilation: extract (BT21) / exhaust (BT20) air and heat recovered ΔT
 - Status chip that re-themes the whole card (heating = orange, hot water = pink, cooling = cyan, off = grey)
 - Heating curve and loop ΔT
@@ -37,11 +39,14 @@ Copy `dist/nibe-heatpump-card.js` to `config/www/` and add it as a dashboard res
 
 ## Configuration
 
-All entities default to the standard NIBE Modbus entity IDs, so the minimum config is:
+Enable the entities listed under [Entities](#entities) first. If your entity IDs match the defaults,
+the minimum config is:
 
 ```yaml
 type: custom:nibe-heatpump-card
 ```
+
+If they don't, pick your own entities in the visual editor or under `entities:`.
 
 Full example:
 
@@ -55,11 +60,15 @@ entities:
   outdoor_temp: sensor.current_outdoor_temperature_bt1_30002
   heating_curve: number.heating_curve_climate_system_1_40027
   power: sensor.energy_log_current_power_consumption_32306
+  addition_power: sensor.power_internal_additional_heat_31028
   cop: sensor.s735_nibe_cop
   compressor_freq: sensor.compressor_frequency_current_31047
+  requested_freq: sensor.requested_compressor_frequency_30141
+  compressor_status: sensor.compressor_status_eb100_31530
   house_temp: sensor.average_tempratur_house
   hot_water_top: sensor.hot_water_top_bt7_30009
   hot_water_charging: sensor.hot_water_charging_bt6_30010
+  hot_water_mode: select.hot_water_demand_mode_40057
   supply_line: sensor.supply_line_bt2_30006
   return_line: sensor.return_line_bt3_30008
   flow: sensor.flow_sensor_bf1_30041
@@ -71,6 +80,93 @@ entities:
   cheap_plan: sensor.nordpool_cheap_heating_plan
   price: sensor.nordpool_kwh_se3_sek_3_10_025
 ```
+
+## Entities
+
+### NIBE entities to enable
+
+The [Nibe Heat Pump](https://www.home-assistant.io/integrations/nibe_heatpump/) integration adds most entities
+**disabled**, so enable the ones the card uses:
+
+1. Go to **Settings → Devices & services → Nibe Heat Pump** and open the list of entities.
+2. Set the filter to show disabled entities and search for the number in the table, e.g. `31530`.
+3. Open the entity, go to its settings, turn on **Enabled** and save.
+4. Wait about 30 seconds. The entity then loads with a value.
+
+| Card key | Default entity | Shows |
+|---|---|---|
+| `status` | `sensor.priority_31029` | What the heat pump is doing; sets the card colour |
+| `outdoor_temp` | `sensor.current_outdoor_temperature_bt1_30002` | Outdoor temperature |
+| `heating_curve` | `number.heating_curve_climate_system_1_40027` | Heating curve |
+| `power` | `sensor.energy_log_current_power_consumption_32306` | Total power used |
+| `addition_power` *(new in v1.1.0, optional)* | `sensor.power_internal_additional_heat_31028` | Additional heat power |
+| `compressor_freq` | `sensor.compressor_frequency_current_31047` | Current compressor frequency |
+| `requested_freq` *(new in v1.1.0, optional)* | `sensor.requested_compressor_frequency_30141` | Requested compressor frequency |
+| `compressor_status` *(new in v1.1.0, optional)* | `sensor.compressor_status_eb100_31530` | Compressor status |
+| `hot_water_top` | `sensor.hot_water_top_bt7_30009` | Hot water, top |
+| `hot_water_charging` | `sensor.hot_water_charging_bt6_30010` | Hot water, charging |
+| `hot_water_mode` *(new in v1.1.0, optional)* | `select.hot_water_demand_mode_40057` | Hot water mode; can be changed from the card |
+| `supply_line` | `sensor.supply_line_bt2_30006` | Supply line temperature |
+| `return_line` | `sensor.return_line_bt3_30008` | Return line temperature |
+| `flow` | `sensor.flow_sensor_bf1_30041` | Flow |
+| `extract_air` | `sensor.extr_air_bt21_30021` | Extract air temperature |
+| `exhaust_air` | `sensor.exh_air_bt20_30020` | Exhaust air temperature |
+
+Your entity IDs may differ, for example if you renamed the device. The number at the end is the easiest way to
+find the right one. Optional entities can be left out: that part of the card is then hidden.
+
+### Entities to create yourself
+
+These two don't come from the NIBE integration.
+
+| Card key | Default entity | How to create it |
+|---|---|---|
+| `cop` | `sensor.s735_nibe_cop` | Template helper, see below |
+| `house_temp` | `sensor.average_tempratur_house` | Helper **Combine the state of several sensors** with the mean of your room sensors, or pick any indoor temperature sensor |
+
+For the COP, enable these two NIBE entities as well:
+
+- `sensor.energy_log_produced_energy_for_heating_over_the_past_hour_32284`
+- `sensor.energy_log_used_energy_for_heating_over_the_past_hour_32292`
+
+Then go to **Settings → Devices & services → Helpers → Create helper → Template → Sensor** and use this state template:
+
+```jinja
+{% set q = states('sensor.energy_log_produced_energy_for_heating_over_the_past_hour_32284') | float(0) %}
+{% set w = states('sensor.energy_log_used_energy_for_heating_over_the_past_hour_32292') | float(0) %}
+{{ (q / w) | round(2) if w > 0 else 0 }}
+```
+
+This is the average COP for heating over the past hour. It shows 0 when no heat was produced.
+
+### Compressor status codes
+
+| Code | Shown as |
+|---|---|
+| 20 | Stopped |
+| 30, 40 | Starting |
+| 60 | Running |
+| 100 | Stopping |
+| 120 | Blocked |
+| 140 | Defrosting |
+| 160 | Defrost ending |
+
+An S735 sends 40 for Starting. Code 160 isn't an official name: it was seen on an S735 for about a minute between
+Defrosting and Running. Any other code is shown as `Status <code>`; please report it in
+[issues](https://github.com/supersonical/nibe-heatpump-card/issues).
+
+### Power and addition
+
+The total power **already includes** the additional heat, so don't add the two boxes together. The Addition box
+only appears while the additional heat uses more than 0 kW.
+
+### Hot water mode
+
+Tap **Mode** in the Hot water box and choose a mode. The list comes from the entity, so it shows the modes your
+heat pump offers. **This changes the setting on the heat pump.**
+
+The new mode blinks until the heat pump confirms it. If the change fails, or isn't confirmed within 90 seconds, the
+card shows "Not changed" and goes back to the actual mode.
 
 ## Price boost setup (optional)
 
