@@ -171,8 +171,25 @@ header { position: relative; display: flex; align-items: center; justify-content
 .chip:hover { border-color: color-mix(in srgb, var(--nh-accent) 60%, transparent); }
 .chip .ico { width: 16px; height: 16px; color: #ffc24d; }
 .chip.status { border-color: color-mix(in srgb, var(--nh-accent) 55%, transparent); background: color-mix(in srgb, var(--nh-accent) 14%, transparent); }
+.chip.add { color: var(--nh-dim); transition: color .4s, border-color .4s, background .4s, box-shadow .4s; }
+.chip.add[hidden] { display: none; }
+.chip.add .ico { color: inherit; }
+.chip.add.on { color: #ff8a70; border-color: rgba(255, 106, 77, .6); background: rgba(255, 106, 77, .15); box-shadow: 0 0 14px rgba(255, 106, 77, .3); }
+.chip.add.on .ico { animation: blink 1.8s ease-in-out infinite; }
+.wrap { container: nibe / inline-size; }
+
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--nh-accent); box-shadow: 0 0 10px var(--nh-accent); }
 .wrap:not([data-mode="off"]) .dot { animation: pulse 1.8s ease-out infinite; }
+
+/* keep three chips next to the title on narrower cards */
+@container nibe (max-width: 545px) {
+  header { gap: 8px; }
+  .brand { gap: 10px; }
+  .sub { letter-spacing: .1em; }
+  .chips { gap: 5px; }
+  .chips .chip { padding: 7px 9px; gap: 6px; font-size: 12px; }
+}
+@container nibe (max-width: 345px) { .chip.add .long { display: none; } }
 
 /* hero */
 .hero { position: relative; display: grid; grid-template-columns: minmax(150px, 0.9fr) 1.1fr; gap: 14px; align-items: stretch; }
@@ -423,6 +440,7 @@ function template(c) {
       </div>
       <div class="chips">
         <button class="chip status" data-e="status" title="Status"><span class="dot"></span>${v("status")}</button>
+        <button class="chip add" data-e="addition_power" title="Additional heat" hidden><span class="ico">${ICON.coil}</span><span><span class="long">Addition </span><span data-add-state>off</span></span></button>
         <button class="chip" data-e="outdoor_temp" title="Outdoor temperature"><span class="ico">${ICON.sun}</span>${v("outdoor_temp")}</button>
       </div>
     </header>
@@ -848,6 +866,10 @@ class NibeHeatpumpCard extends HTMLElement {
     const add = this._set("addition_power", 2);
     const addOn = add.num > 0;
     this._$(".addition").hidden = !addOn;
+    const addChip = this._$(".chip.add");
+    addChip.hidden = !add.ok;
+    addChip.classList.toggle("on", addOn);
+    this._$("[data-add-state]").textContent = addOn ? "on" : "off";
     this._$(".pwr").classList.toggle("split", addOn);
     this._$("[data-power-lbl]").textContent = addOn ? "Total" : "Power used";
 
