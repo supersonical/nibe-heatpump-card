@@ -2,7 +2,7 @@
  * NIBE Heat Pump Card — a futuristic Lovelace card for NIBE heat pumps.
  * Single file, no build step, no external dependencies.
  */
-const CARD_VERSION = "1.1.0";
+const CARD_VERSION = "1.2.0";
 
 const DEFAULT_ENTITIES = {
   status: "sensor.priority_31029",

@@ -4,7 +4,7 @@
 
 A futuristic, animated Lovelace card for NIBE heat pumps (S-series / myUplink / Modbus).
 
-<p align="center"><img src="docs/screenshot.png" alt="NIBE Heat Pump Card showing compressor status and requested frequency, total power and addition, COP, price boost, hydronic loop, hot water with mode selector, and ventilation" width="420"></p>
+<p align="center"><img src="docs/screenshot.png" alt="NIBE Heat Pump Card showing the addition indicator, compressor status and requested frequency, total power and addition, COP, price boost, hydronic loop, hot water with mode selector, and ventilation" width="420"></p>
 
 > [!NOTE]
 > This card has only been tested with a **NIBE S735** (connected through the NIBE Modbus integration).
@@ -13,6 +13,7 @@ A futuristic, animated Lovelace card for NIBE heat pumps (S-series / myUplink / 
 
 - Compressor ring gauge: current frequency, a marker for the requested frequency, and the compressor status as text (Running, Defrosting, Blocked, ...)
 - Power used, which splits into **Total** and **Addition** while the additional heat is running
+- **Addition indicator** in the header: grey when the additional heat is off, glowing red when it's on
 - COP (with efficiency bar) and average house temperature
 - Animated hydronic loop: supply (BT2) / return (BT3) pipes coloured by temperature, flow (BF1) speed drives the animation
 - Hot water tank (BT7 top / BT6 charging) with temperature-gradient fill, bubbles while charging hot water
@@ -99,7 +100,7 @@ The [Nibe Heat Pump](https://www.home-assistant.io/integrations/nibe_heatpump/) 
 | `outdoor_temp` | `sensor.current_outdoor_temperature_bt1_30002` | Outdoor temperature |
 | `heating_curve` | `number.heating_curve_climate_system_1_40027` | Heating curve |
 | `power` | `sensor.energy_log_current_power_consumption_32306` | Total power used |
-| `addition_power` *(new in v1.1.0, optional)* | `sensor.power_internal_additional_heat_31028` | Additional heat power |
+| `addition_power` *(new in v1.1.0, optional)* | `sensor.power_internal_additional_heat_31028` | Additional heat power, and the Addition on/off indicator |
 | `compressor_freq` | `sensor.compressor_frequency_current_31047` | Current compressor frequency |
 | `requested_freq` *(new in v1.1.0, optional)* | `sensor.requested_compressor_frequency_30141` | Requested compressor frequency |
 | `compressor_status` *(new in v1.1.0, optional)* | `sensor.compressor_status_eb100_31530` | Compressor status |
@@ -157,8 +158,11 @@ Defrosting and Running. Any other code is shown as `Status <code>`; please repor
 
 ### Power and addition
 
+The indicator in the header shows **Addition off** or **Addition on**. Tap it to see when the additional heat last ran.
+
 The total power **already includes** the additional heat, so don't add the two boxes together. The Addition box
-only appears while the additional heat uses more than 0 kW.
+only appears while the additional heat uses more than 0 kW. Without the `addition_power` entity, both the box and the
+indicator stay hidden.
 
 ### Hot water mode
 
